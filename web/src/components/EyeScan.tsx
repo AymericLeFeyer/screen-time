@@ -30,7 +30,7 @@ export interface Habits {
 
 type Tag = {
   key: string; side: 'left' | 'right'; label: string; short?: string; icon: LucideIcon; color: string; tone: Tone;
-  value: string; sub?: string; anchor: [number, number] | null; body: ReactNode; match: (s: { device: string; category: string }) => boolean;
+  value: string; sub?: string; body: ReactNode; match: (s: { device: string; category: string }) => boolean;
 };
 
 /** Écart à l'habitude : vert en dessous, jaune au-dessus de +25 %, rouge au-dessus de +60 % (rien de complet le jour même). */
@@ -96,14 +96,6 @@ export function EyeScan({ d, devices, date, tz, isToday, habits, pin, onPin, foc
   const partial = isToday;
 
   const tags: Tag[] = useMemo(() => {
-    const longest = (match: (s: { device: string; category: string }) => boolean) =>
-      sessions.filter(match).reduce<typeof sessions[number] | null>((b, s) => (!b || s.end - s.start > b.end - b.start ? s : b), null);
-    const anchorOf = (s: typeof sessions[number] | null, outer = false): [number, number] | null => {
-      if (!s) return null;
-      const rg = ringOf(s.device);
-      if (!rg) return null;
-      return pt(ang((s.start + s.end) / 2), outer ? rg.r1 : (rg.r0 + rg.r1) / 2);
-    };
     const byName = (xs: typeof sessions) => {
       const m = new Map<string, number>();
       for (const s of xs) m.set(s.name, (m.get(s.name) ?? 0) + (s.end - s.start));
@@ -124,7 +116,7 @@ export function EyeScan({ d, devices, date, tz, isToday, habits, pin, onPin, foc
       return {
         key: g.key, side: 'left', label: g.label, short: g.key === 'divertissement' ? 'Divert.' : undefined, icon: g.icon, color: g.color,
         tone: d ? habitTone(ms, habits.groups[g.key], partial) : 'none',
-        value: d ? dur(ms) : '—', sub: d && sumCat ? `${pct(ms, sumCat)} % du temps` : undefined, anchor: anchorOf(longest(match), true), match,
+        value: d ? dur(ms) : '—', sub: d && sumCat ? `${pct(ms, sumCat)} % du temps` : undefined, match,
         body: <>
           <div className="grid grid-cols-3 gap-2">
             <HudStat label="Durée" value={dur(ms)} color={g.color} />
@@ -146,7 +138,7 @@ export function EyeScan({ d, devices, date, tz, isToday, habits, pin, onPin, foc
       const match = (s: { device: string }) => s.device === id;
       return {
         key: `dev:${id}`, side: 'right', label: dev?.name ?? id, icon: KIND_ICON[dev?.kind ?? 'autre'] ?? Monitor, color: 'var(--hud)', tone: 'ok',
-        value: dur(ms), sub: xs.length ? `${clock(xs[0].start)} → ${clock(xs[xs.length - 1].end)}` : undefined, anchor: anchorOf(longest(match)), match,
+        value: dur(ms), sub: xs.length ? `${clock(xs[0].start)} → ${clock(xs[xs.length - 1].end)}` : undefined, match,
         body: <>
           <div className="grid grid-cols-3 gap-2">
             <HudStat label="Durée" value={dur(ms)} color="var(--hud)" />
@@ -165,7 +157,7 @@ export function EyeScan({ d, devices, date, tz, isToday, habits, pin, onPin, foc
     right.push({
       key: 'night', side: 'right', label: 'Nuit', icon: MoonStar, color: 'var(--c-fun)', tone: nightTone,
       value: night ? clock(night.off) : isToday ? 'en cours' : '—', sub: night?.on ? `${dur(night.on - night.off)} sans écran` : wake ? `premier écran ${clock(wake)}` : undefined,
-      anchor: offIn ? pt(ang(offIn), R + 14) : wake ? pt(ang(wake), R + 14) : null, match: () => false,
+      match: () => false,
       body: <>
         <div className="grid grid-cols-3 gap-2">
           <HudStat label="Écrans off" value={night ? clock(night.off) : '—'} color="var(--c-fun)" />
@@ -194,18 +186,19 @@ export function EyeScan({ d, devices, date, tz, isToday, habits, pin, onPin, foc
   const active = tags.find((t) => t.key === activeKey) ?? null;
   const lit = active ?? tags.find((t) => t.key === hover) ?? null;
 
-  // traits : de l'étiquette au point de l'iris
+  // traits : de l'étiquette vers le centre de l'œil ; ils passent derrière l'iris, le point marque leur entrée
   const tagEls = useRef<Record<string, HTMLButtonElement | null>>({});
-  const [lines, setLines] = useState<Record<string, string>>({});
+  const [lines, setLines] = useState<Record<string, { points: string; dot: [number, number] }>>({});
   useLayoutEffect(() => {
     if (mobile || !W) { setLines({}); return; }
-    const out: Record<string, string> = {};
+    const out: Record<string, { points: string; dot: [number, number] }> = {};
     for (const t of tags) {
       const el = tagEls.current[t.key];
-      if (!el || !t.anchor) continue;
+      if (!el) continue;
       const x0 = t.side === 'left' ? el.offsetLeft + el.offsetWidth : el.offsetLeft, y0 = el.offsetTop + el.offsetHeight / 2;
       const ex = x0 + (t.side === 'left' ? 18 : -18);
-      out[t.key] = `${x0},${y0} ${ex},${y0} ${t.anchor[0]},${t.anchor[1]}`;
+      const a = Math.atan2(y0 - cyp, ex - cxp);
+      out[t.key] = { points: `${x0},${y0} ${ex},${y0} ${cxp},${cyp}`, dot: pt(a, R + 4) };
     }
     setLines(out);
   }, [tags, mobile, W, H]);
@@ -272,6 +265,14 @@ export function EyeScan({ d, devices, date, tz, isToday, habits, pin, onPin, foc
               <ellipse cx={cxp} cy={cyp + mh / 2 + mh * 0.17} rx={mw * 0.28} ry={mh * 0.06} strokeWidth={0.6} opacity={0.4} className="pulse" />
             </g>
 
+            {/* traits vers les étiquettes : ils visent le centre de l'œil et disparaissent derrière l'iris */}
+            {!mobile && tags.map((t) => {
+              const on = lit?.key === t.key, l = lines[t.key];
+              if (!l) return null;
+              return <polyline key={t.key} points={l.points} fill="none" stroke={t.color} strokeWidth={on ? 1.4 : 1} strokeDasharray={on ? '4 4' : undefined}
+                className={cx('pointer-events-none', on && 'dash')} opacity={on ? 1 : lit ? 0.18 : 0.5} />;
+            })}
+
             {/* l'œil : paupières, cils */}
             <g fill="none" stroke="var(--hud)">
               <path d={`M${cxp - ew / 2},${cyp} Q${cxp},${cyp - eh} ${cxp + ew / 2},${cyp} Q${cxp},${cyp + eh} ${cxp - ew / 2},${cyp} Z`} strokeWidth={1.6} opacity={0.75} fill="color-mix(in srgb, var(--hud) 4%, transparent)" />
@@ -283,6 +284,8 @@ export function EyeScan({ d, devices, date, tz, isToday, habits, pin, onPin, foc
               })}
             </g>
 
+            {/* fond opaque de l'iris : les traits passent dessous */}
+            <circle cx={cxp} cy={cyp} r={R + 4} fill="var(--panel)" />
             <g clipPath="url(#eye-clip)">
               <circle cx={cxp} cy={cyp} r={R * 1.25} fill="url(#iris-glow)" />
               {/* nuit : avant le premier écran du matin et après l'extinction du soir */}
@@ -333,16 +336,14 @@ export function EyeScan({ d, devices, date, tz, isToday, habits, pin, onPin, foc
               <text x={cxp} y={cyp + rIn * 0.36} textAnchor="middle" className="label" fill="var(--muted)" style={{ fontSize: 9 }}>{isToday ? 'jusqu’ici' : 'ce jour-là'}</text>
             </g>
 
-            {/* traits vers les étiquettes */}
+            {/* points d'entrée des traits, sur le bord de l'iris */}
             {!mobile && tags.map((t) => {
-              const on = lit?.key === t.key;
-              const p = lines[t.key];
-              if (!p || !t.anchor) return null;
+              const on = lit?.key === t.key, l = lines[t.key];
+              if (!l) return null;
               return (
-                <g key={t.key} style={{ color: t.color }} opacity={on ? 1 : lit ? 0.18 : 0.5} className="pointer-events-none">
-                  <polyline points={p} fill="none" stroke="currentColor" strokeWidth={on ? 1.4 : 1} strokeDasharray={on ? '4 4' : undefined} className={on ? 'dash' : undefined} />
-                  <circle cx={t.anchor[0]} cy={t.anchor[1]} r={on ? 7 : 5} fill="currentColor" className="ping" opacity={0.45} />
-                  <circle cx={t.anchor[0]} cy={t.anchor[1]} r={on ? 3.5 : 2.5} fill="currentColor" />
+                <g key={t.key} style={{ color: t.color }} opacity={on ? 1 : lit ? 0.18 : 0.6} className="pointer-events-none">
+                  <circle cx={l.dot[0]} cy={l.dot[1]} r={on ? 7 : 5} fill="currentColor" className="ping" opacity={0.45} />
+                  <circle cx={l.dot[0]} cy={l.dot[1]} r={on ? 3.5 : 2.5} fill="currentColor" />
                 </g>
               );
             })}
