@@ -55,7 +55,7 @@ export function DayPage() {
         <Stat label="Divertissement" value={d ? `${pct(d.byCategory.divertissement ?? 0, sumCat)} %` : '…'} color="var(--c-fun)" sub={d && dur(d.byCategory.divertissement ?? 0)}><Top apps={d?.top.divertissement} /></Stat>
         <Stat label="Utilitaires" value={d ? `${pct(d.byCategory.utilitaire ?? 0, sumCat)} %` : '…'} color="var(--c-util)" sub={d && dur(d.byCategory.utilitaire ?? 0)}><Top apps={d?.top.utilitaire} /></Stat>
         <Stat label="Autres" value={d ? `${pct(others, sumCat)} %` : '…'} color="var(--c-none)"
-          sub={d && <span title="Communication, réseaux sociaux et apps non classées">{dur(others)} · messages, réseaux, non classé</span>}><Top apps={d?.top.autres} /></Stat>
+          sub={d && <span title="Communication, réseaux sociaux et apps non classées">{dur(others)}</span>}><Top apps={d?.top.autres} /></Stat>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
