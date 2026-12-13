@@ -66,6 +66,29 @@ function summarize(xs: FullSession[]) {
   return { total: total(iv(xs)), byCategory, byDevice };
 }
 
+/** Catégories regroupées sous la tuile « Autres » de la journée. */
+export const OTHERS = ['communication', 'social', NONE];
+
+/**
+ * Les 3 apps qui pèsent le plus dans chaque catégorie (et dans « autres »), regroupées par nom :
+ * Plex sur l'iPad et le relevé du serveur Plex ne font qu'une ligne, sans double compte.
+ */
+function topApps(xs: FullSession[], n = 3) {
+  const out: Record<string, { name: string; ms: number }[]> = {};
+  const pick = (ys: FullSession[]) => {
+    const byName = new Map<string, { name: string; xs: FullSession[] }>();
+    for (const y of ys) {
+      const k = y.name.toLowerCase();
+      const e = byName.get(k);
+      if (e) e.xs.push(y); else byName.set(k, { name: y.name, xs: [y] });
+    }
+    return [...byName.values()].map((e) => ({ name: e.name, ms: total(iv(e.xs)) })).sort((a, b) => b.ms - a.ms).slice(0, n);
+  };
+  for (const c of new Set(xs.map((x) => x.category))) out[c] = pick(xs.filter((x) => x.category === c));
+  out.autres = pick(xs.filter((x) => OTHERS.includes(x.category)));
+  return out;
+}
+
 /** Détail d'une journée : totaux (sans double compte), apps, sessions, et la nuit qui suit. */
 export function day(date: string, now = Date.now()) {
   const [from, to] = dayBounds(date, TZ);
@@ -84,6 +107,7 @@ export function day(date: string, now = Date.now()) {
   return {
     date,
     ...summarize(xs),
+    top: topApps(xs),
     apps: [...apps.values()].map((a) => ({ ...a, devices: [...a.devices] })).sort((a, b) => b.ms - a.ms),
     sessions: xs.map((s) => ({ device: s.device, app: s.app, name: s.name, title: s.title ?? null, category: s.category, start: s.start, end: s.end })),
     night,

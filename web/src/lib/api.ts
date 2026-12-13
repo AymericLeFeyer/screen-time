@@ -38,7 +38,7 @@ export type Totals = { total: number; byCategory: Record<string, number>; byDevi
 export interface Night { off: number; on: number | null }
 export interface DaySession { device: string; app: string; name: string; title: string | null; category: string; start: number; end: number }
 export interface DayApp { key: string; name: string; category: string; ms: number; devices: string[] }
-export interface Day extends Totals { date: string; apps: DayApp[]; sessions: DaySession[]; night: Night | null; wake: number | null }
+export interface Day extends Totals { date: string; top: Record<string, { name: string; ms: number }[]>; apps: DayApp[]; sessions: DaySession[]; night: Night | null; wake: number | null }
 export interface RangeDay extends Totals { date: string; night: Night | null }
 export interface App { key: string; name: string; category: string | null; renamed: number; ms: number }
 export interface HaEntity { entity_id: string; name: string; kind: string; category: string | null }

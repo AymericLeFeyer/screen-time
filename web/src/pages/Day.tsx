@@ -9,6 +9,21 @@ import { addDays, dayStart } from '@shared/time';
 
 export const KIND_ICON: Record<string, typeof Monitor> = { iphone: Smartphone, ipad: Tablet, mac: Laptop, console: Gamepad2, tv: Tv, plex: Tv, autre: Monitor };
 
+/** Les 3 apps qui pèsent le plus dans une tuile. */
+function Top({ apps }: { apps?: { name: string; ms: number }[] }) {
+  if (!apps?.length) return null;
+  return (
+    <ol className="mt-1.5 space-y-0.5 border-t border-line-soft pt-1.5 text-[11px]">
+      {apps.map((a) => (
+        <li key={a.name} className="flex items-baseline gap-2">
+          <span className="min-w-0 truncate text-text/80" title={a.name}>{a.name}</span>
+          <span className="num ml-auto shrink-0 text-muted">{dur(a.ms)}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 export function DayPage() {
   const { data: status } = useStatus();
   const day = useDay(status?.today, status?.first_date ?? undefined);
@@ -34,12 +49,12 @@ export function DayPage() {
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-6">
         <Stat label="Temps d’écran" value={d ? dur(d.total) : '…'} color="var(--hud)" sub="tous écrans, sans double compte" />
-        <Stat label="Travail" value={d ? `${pct(d.byCategory.travail ?? 0, sumCat)} %` : '…'} color="var(--c-work)" sub={d && dur(d.byCategory.travail ?? 0)} />
-        <Stat label="Jeu" value={d ? `${pct(d.byCategory.jeu ?? 0, sumCat)} %` : '…'} color="var(--c-game)" sub={d && dur(d.byCategory.jeu ?? 0)} />
-        <Stat label="Divertissement" value={d ? `${pct(d.byCategory.divertissement ?? 0, sumCat)} %` : '…'} color="var(--c-fun)" sub={d && dur(d.byCategory.divertissement ?? 0)} />
-        <Stat label="Utilitaires" value={d ? `${pct(d.byCategory.utilitaire ?? 0, sumCat)} %` : '…'} color="var(--c-util)" sub={d && dur(d.byCategory.utilitaire ?? 0)} />
+        <Stat label="Travail" value={d ? `${pct(d.byCategory.travail ?? 0, sumCat)} %` : '…'} color="var(--c-work)" sub={d && dur(d.byCategory.travail ?? 0)}><Top apps={d?.top.travail} /></Stat>
+        <Stat label="Jeu" value={d ? `${pct(d.byCategory.jeu ?? 0, sumCat)} %` : '…'} color="var(--c-game)" sub={d && dur(d.byCategory.jeu ?? 0)}><Top apps={d?.top.jeu} /></Stat>
+        <Stat label="Divertissement" value={d ? `${pct(d.byCategory.divertissement ?? 0, sumCat)} %` : '…'} color="var(--c-fun)" sub={d && dur(d.byCategory.divertissement ?? 0)}><Top apps={d?.top.divertissement} /></Stat>
+        <Stat label="Utilitaires" value={d ? `${pct(d.byCategory.utilitaire ?? 0, sumCat)} %` : '…'} color="var(--c-util)" sub={d && dur(d.byCategory.utilitaire ?? 0)}><Top apps={d?.top.utilitaire} /></Stat>
         <Stat label="Autres" value={d ? `${pct(others, sumCat)} %` : '…'} color="var(--c-none)"
-          sub={d && <span title="Communication, réseaux sociaux et apps non classées">{dur(others)} · messages, réseaux, non classé</span>} />
+          sub={d && <span title="Communication, réseaux sociaux et apps non classées">{dur(others)} · messages, réseaux, non classé</span>}><Top apps={d?.top.autres} /></Stat>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
