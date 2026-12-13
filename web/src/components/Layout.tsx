@@ -1,15 +1,16 @@
 // Cadre de l'app : celui de Vibe Design, avec la navigation et l'état des sources de Screen Time.
-import { AppWindow, CalendarDays, Clapperboard, Gamepad2, LineChart, Settings } from 'lucide-react';
+import { AppWindow, CalendarDays, Clapperboard, Gamepad2, Gauge, LineChart, Settings } from 'lucide-react';
 import { AppShell, RefreshButton, SidebarSection, SourceRow, allOrFirstError, type NavItem } from 'vibe-design';
 import { api, useStatus } from '@/lib/api';
 
 export const NAV: NavItem[] = [
-  { to: '/', label: 'Journée', icon: CalendarDays, end: true },
+  { to: '/', label: 'Contrôle', icon: Gauge, end: true },
+  { to: '/journee', label: 'Journée', icon: CalendarDays },
   { to: '/tendances', label: 'Tendances', icon: LineChart },
   { to: '/plex', label: 'Plex', icon: Clapperboard },
   { to: '/ps5', label: 'PS5', icon: Gamepad2 },
-  { to: '/apps', label: 'Apps', icon: AppWindow },
-  { to: '/reglages', label: 'Réglages', icon: Settings },
+  { to: '/apps', label: 'Apps', icon: AppWindow, mobile: 'header' },
+  { to: '/reglages', label: 'Réglages', icon: Settings, mobile: 'header' },
 ];
 
 /** Relance les synchros Home Assistant et Plex (l'agent du Mac, lui, passe toutes les heures). */

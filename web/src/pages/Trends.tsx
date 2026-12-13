@@ -26,7 +26,7 @@ export function TrendsPage() {
   for (const d of withData) for (const [k, v] of Object.entries(d.byCategory)) byCategory[k] = (byCategory[k] ?? 0) + v;
   const sum = Object.values(byCategory).reduce((a, b) => a + b, 0);
   const offAvg = meanClock(withData.flatMap((d) => (d.night ? [d.night.off] : [])));
-  const pick = (date: string) => nav(date === status?.today ? '/' : `/?jour=${date}`);
+  const pick = (date: string) => nav(date === status?.today ? '/journee' : `/journee?jour=${date}`);
 
   return (
     <div className="space-y-4">

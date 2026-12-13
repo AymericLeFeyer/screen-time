@@ -24,3 +24,9 @@
   --c-util: #008a17;
   --c-none: #9aa7b3;
 }
+
+/* Scan rétinien : balayage de l'iris et anneau de la pupille. */
+.eye-sweep { animation: eye-sweep 7s linear infinite; }
+.eye-spin { animation: eye-sweep 40s linear infinite reverse; }
+@keyframes eye-sweep { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .eye-sweep, .eye-spin { animation: none; } }
