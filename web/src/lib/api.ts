@@ -19,6 +19,7 @@ export async function api<T = unknown>(path: string, method = 'GET', body?: unkn
   return j as T;
 }
 
+export interface SourceState { at: number | null; error: string | null }
 export interface SyncLog { at: number; source: string; ok: number; message: string }
 export interface Device { id: string; name: string; kind: string; source: string; model: string; hidden: number; last: number | null }
 export interface Status {
@@ -26,6 +27,11 @@ export interface Status {
   devices: Device[];
   configured: { home_assistant: boolean; plex: boolean };
   sync: { mac: SyncLog | null; home_assistant: SyncLog | null; plex: SyncLog | null };
+  sources: {
+    mac: SourceState;
+    home_assistant: SourceState & { configured: boolean };
+    plex: SourceState & { configured: boolean };
+  };
   logs: SyncLog[];
 }
 export type Totals = { total: number; byCategory: Record<string, number>; byDevice: Record<string, number> };
@@ -51,6 +57,15 @@ export const useDay = (date: string | undefined) =>
 export const useRange = (from: string | undefined, to: string | undefined) =>
   useQuery({ queryKey: ['range', from, to], queryFn: () => api<RangeDay[]>(`/api/range?from=${from}&to=${to}`), enabled: !!from && !!to, refetchInterval: 5 * 60_000 });
 export const useApps = (days: number) => useQuery({ queryKey: ['apps', days], queryFn: () => api<App[]>(`/api/apps?days=${days}`) });
+export interface Media {
+  kind: 'plex' | 'console'; total: number; sessions: number; estimated: number;
+  longest: { title: string; start: number; end: number } | null;
+  days: { date: string; ms: number }[]; hours: number[]; weekdays: number[];
+  titles: { title: string; ms: number; sessions: number; last: number; items: number }[];
+  recent: { title: string; device: string; start: number; end: number; estimated: boolean }[];
+}
+export const useMedia = (kind: 'plex' | 'console', from: string | undefined, to: string | undefined) =>
+  useQuery({ queryKey: ['media', kind, from, to], queryFn: () => api<Media>(`/api/media/${kind}?from=${from}&to=${to}`), enabled: !!from && !!to, refetchInterval: 60_000 });
 export const useSettings = () => useQuery({ queryKey: ['settings'], queryFn: () => api<Settings>('/api/settings') });
 
 /** Catégories dans l'ordre fixe de la palette, « non classé » en dernier. */

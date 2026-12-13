@@ -1,4 +1,5 @@
 import { Route, Routes } from 'react-router';
+import { PlayStationPage, PlexPage } from '@/pages/Media';
 import { Layout } from '@/components/Layout';
 import { DayPage } from '@/pages/Day';
 import { TrendsPage } from '@/pages/Trends';
@@ -11,6 +12,8 @@ export function App() {
       <Route element={<Layout />}>
         <Route index element={<DayPage />} />
         <Route path="tendances" element={<TrendsPage />} />
+        <Route path="plex" element={<PlexPage />} />
+        <Route path="ps5" element={<PlayStationPage />} />
         <Route path="apps" element={<AppsPage />} />
         <Route path="reglages" element={<SettingsPage />} />
         <Route path="*" element={<div className="label">Page introuvable</div>} />

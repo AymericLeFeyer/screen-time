@@ -1,19 +1,29 @@
 // Routes de l'API.
 import { z } from 'zod';
 import { route, parse, bad, notFound } from './http.ts';
-import { all, get, run } from './db.ts';
+import { all, get, run, setSetting } from './db.ts';
 import { TZ } from './config.ts';
 import { SECRETS, SettingsSchema, envLocked, isMasked, publicSettings, rotateAgentToken, saveSettings, settings, DEVICE_KINDS, type Settings } from './settings.ts';
 import { appTotals, coverage, day, range } from './stats.ts';
 import { devicesList } from './catalog.ts';
 import { cursor, ingest } from './ingest.ts';
 import { haCandidates, syncHa } from './homeassistant.ts';
-import { pollPlex, testPlex } from './plex.ts';
+import { importPlexHistory, plexLastPoll, pollPlex, testPlex } from './plex.ts';
+import { media } from './media.ts';
 import { CATEGORY_KEYS } from '../shared/apps.ts';
 import { addDays, localDate } from '../shared/time.ts';
 
 const DATE = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date invalide (AAAA-MM-JJ)');
 const today = () => localDate(Date.now(), TZ);
+/** Dernier succès d'une source, et sa dernière erreur si elle est plus récente. */
+function lastOk(source: string) {
+  const ok = get<{ at: number }>('SELECT at FROM sync_log WHERE source=? AND ok=1 ORDER BY id DESC LIMIT 1', source)?.at ?? null;
+  return { at: ok, error: lastError(source, ok) };
+}
+function lastError(source: string, after: number | null) {
+  const e = get<{ at: number; message: string }>('SELECT at, message FROM sync_log WHERE source=? AND ok=0 ORDER BY id DESC LIMIT 1', source);
+  return e && (!after || e.at > after) ? e.message : null;
+}
 const lastLog = (source: string) => get('SELECT at, source, ok, message FROM sync_log WHERE source=? ORDER BY id DESC LIMIT 1', source) ?? null;
 
 route('GET', '/api/status', () => {
@@ -26,6 +36,11 @@ route('GET', '/api/status', () => {
     devices: devicesList().map((d) => ({ ...d, last: cov.last[d.id] ?? null })),
     configured: { home_assistant: !!(s.ha_url && s.ha_token), plex: !!(s.plex_url && s.plex_token) },
     sync: { mac: lastLog('mac'), home_assistant: lastLog('home_assistant'), plex: lastLog('plex') },
+    sources: {
+      mac: lastOk('mac'),
+      home_assistant: { ...lastOk('home_assistant'), configured: !!(s.ha_url && s.ha_token) },
+      plex: { at: plexLastPoll(), error: lastError('plex', plexLastPoll()), configured: !!(s.plex_url && s.plex_token) },
+    },
     logs: all('SELECT at, source, ok, message FROM sync_log ORDER BY id DESC LIMIT 30'),
   };
 });
@@ -42,6 +57,16 @@ route('GET', '/api/range', ({ query }) => {
   if (from > to) throw bad('Période invalide');
   if (to > addDays(from, 400)) throw bad('Période trop longue');
   return range(from, to);
+});
+
+// ── Plex et console ─────────────────────────────────────
+route('GET', '/api/media/:kind', ({ params, query }) => {
+  if (params.kind !== 'plex' && params.kind !== 'console') throw notFound();
+  const to = query.get('to') ? parse(DATE, query.get('to')) : today();
+  const from = query.get('from') ? parse(DATE, query.get('from')) : addDays(to, -29);
+  if (from > to) throw bad('Période invalide');
+  if (to > addDays(from, 400)) throw bad('Période trop longue');
+  return media(params.kind, from, to);
 });
 
 // ── Apps et catégories ──────────────────────────────────
@@ -91,6 +116,8 @@ route('PUT', '/api/settings', ({ body }) => {
     if ((SECRETS as readonly string[]).includes(k) && isMasked(body[k])) continue;
     (patch as Record<string, unknown>)[k] = parse(shape[k], body[k], k);
   }
+  // autre compte Plex suivi : l'historique est réimporté depuis le début
+  if (patch.plex_user !== undefined && patch.plex_user !== settings().plex_user) setSetting('plex_history_since', null);
   saveSettings(patch);
   return publicSettings();
 });
@@ -99,6 +126,7 @@ route('POST', '/api/settings/agent-token', () => ({ agent_token: rotateAgentToke
 // ── Synchros et tests ───────────────────────────────────
 route('POST', '/api/sync/home-assistant', () => syncHa());
 route('POST', '/api/sync/plex', () => pollPlex());
+route('POST', '/api/sync/plex-history', () => importPlexHistory());
 route('GET', '/api/ha/entities', () => haCandidates());
 route('POST', '/api/test/plex', ({ body }) => {
   const s = settings();

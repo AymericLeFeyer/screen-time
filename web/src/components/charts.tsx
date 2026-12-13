@@ -166,3 +166,46 @@ export function NightDots({ days }: { days: RangeDay[] }) {
     </div>
   );
 }
+
+export interface Bar { key: string; ms: number; label: string; tip: string; sub?: string }
+
+const STEPS = [5, 10, 15, 30, 60, 120, 180, 300, 600, 1200, 3000, 6000].map((m) => m * 60_000);
+const tickLabel = (ms: number) => (ms < 3600_000 ? `${ms / 60_000} min` : `${ms / 3600_000} h`);
+
+/** Barres d'une seule série (durées) : temps par jour / semaine / mois, par heure ou par jour de la semaine. */
+export function Bars({ bars, color, height = 'h-56' }: { bars: Bar[]; color: string; height?: string }) {
+  const t = useTip();
+  const max = Math.max(1, ...bars.map((b) => b.ms));
+  const step = STEPS.find((s) => max / s <= 4) ?? STEPS[STEPS.length - 1];
+  const top = Math.ceil(max / step) * step;
+  const grid = Array.from({ length: top / step + 1 }, (_, i) => i * step);
+  const gutter = step < 3600_000 ? 'pl-12' : 'pl-8';
+  const left = step < 3600_000 ? 'left-12' : 'left-8';
+  return (
+    <div ref={t.box} className="relative" onPointerLeave={t.hide}>
+      <div className={cx('relative', height, gutter)}>
+        {grid.map((v) => (
+          <div key={v} className={cx('absolute right-0 border-t border-line-soft', left)} style={{ bottom: `${(v / top) * 100}%` }}>
+            <span className={cx('num absolute -top-2 text-right text-[10px] text-faint', step < 3600_000 ? '-left-12 w-10' : '-left-8 w-6')}>{tickLabel(v)}</span>
+          </div>
+        ))}
+        <div className="relative flex h-full items-end gap-[2px]">
+          {bars.map((b) => (
+            <div key={b.key} className="group flex h-full min-w-0 flex-1 items-end px-[1px]"
+              onPointerMove={(e) => t.show(e, <>
+                <div className="font-semibold first-letter:uppercase">{b.tip}</div>
+                <div className="num">{dur(b.ms)}</div>
+                {b.sub && <div className="text-muted">{b.sub}</div>}
+              </>)}>
+              {b.ms > 0 && <div className="w-full rounded-t-[4px] group-hover:brightness-125" style={{ height: `${Math.max(0.5, (b.ms / top) * 100)}%`, background: color }} />}
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className={cx('flex gap-[2px] pt-1', gutter)}>
+        {bars.map((b) => <span key={b.key} className="num flex-1 overflow-visible whitespace-nowrap text-center text-[10px] text-faint">{b.label}</span>)}
+      </div>
+      {t.node}
+    </div>
+  );
+}

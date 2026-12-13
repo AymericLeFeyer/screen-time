@@ -3,14 +3,16 @@ import { NavLink, Outlet } from 'react-router';
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { AppWindow, CalendarDays, LineChart, RefreshCw, Settings } from 'lucide-react';
-import { api, useStatus } from '@/lib/api';
+import { AppWindow, CalendarDays, Clapperboard, Gamepad2, LineChart, RefreshCw, Settings } from 'lucide-react';
+import { api, useStatus, type SourceState } from '@/lib/api';
 import { ago, cx } from '@/lib/format';
 import { ThemeToggle } from '@/components/ui';
 
 export const NAV = [
   { to: '/', label: 'Journée', icon: CalendarDays, end: true },
   { to: '/tendances', label: 'Tendances', icon: LineChart },
+  { to: '/plex', label: 'Plex', icon: Clapperboard },
+  { to: '/ps5', label: 'PS5', icon: Gamepad2 },
   { to: '/apps', label: 'Apps', icon: AppWindow },
   { to: '/reglages', label: 'Réglages', icon: Settings },
 ];
@@ -36,9 +38,23 @@ function RefreshButton({ className }: { className?: string }) {
   );
 }
 
+/** Une source de données : voyant, nom, dernier relevé réussi (et l'erreur, au survol). */
+function Source({ label, state, configured = true, stale }: { label: string; state?: SourceState; configured?: boolean; stale: number }) {
+  const at = state?.at ?? null;
+  const tone = !configured ? 'bg-faint' : state?.error ? 'bg-bad' : at && Date.now() - at < stale ? 'bg-good' : 'bg-warn';
+  const text = !configured ? 'non branché' : at ? ago(at).replace('il y a ', '') : '—';
+  return (
+    <div className="flex items-center gap-2" title={state?.error ? `Erreur : ${state.error}` : at ? new Date(at).toLocaleString('fr-FR') : undefined}>
+      <span className={cx('h-1.5 w-1.5 shrink-0 rounded-full', tone, tone === 'bg-good' && 'pulse')} />
+      <span className="min-w-0 truncate text-text/75">{label}</span>
+      <span className={cx('ml-auto shrink-0 whitespace-nowrap num', state?.error && 'text-bad')}>{state?.error ? 'erreur' : text}</span>
+    </div>
+  );
+}
+
 export function Layout() {
   const { data: status } = useStatus();
-  const mac = status?.sync.mac?.at;
+  const src = status?.sources;
   return (
     <div className="min-h-dvh md:pl-56">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-56 flex-col border-r border-line bg-overlay/90 pt-[env(safe-area-inset-top)] backdrop-blur md:flex">
@@ -61,11 +77,13 @@ export function Layout() {
         </nav>
         <div className="space-y-2 border-t border-line px-5 py-4 text-[11px] text-muted">
           <div className="flex items-center gap-2">
-            <span className={cx('h-1.5 w-1.5 rounded-full pulse', mac ? 'bg-good' : 'bg-faint')} />
-            <span className="label !text-[9.5px]">Mac</span>
-            <span className="ml-auto num">{mac ? ago(mac) : '—'}</span>
-            <RefreshButton className="[&_svg]:h-[13px] [&_svg]:w-[13px]" />
+            <span className="label !text-[9.5px] !text-text/70">Sources</span>
+            <RefreshButton className="ml-auto [&_svg]:h-[13px] [&_svg]:w-[13px]" />
           </div>
+          {/* l'agent du Mac passe toutes les heures, Home Assistant toutes les 10 min, Plex chaque minute */}
+          <Source label="Mac" state={src?.mac} stale={2 * 3600_000} />
+          <Source label="Home Assistant" state={src?.home_assistant} configured={src?.home_assistant.configured} stale={30 * 60_000} />
+          <Source label="Plex" state={src?.plex} configured={src?.plex.configured} stale={10 * 60_000} />
           <div className="flex items-center gap-2 pt-1">
             <span className="label !text-[9.5px]">Thème</span>
             <ThemeToggle className="ml-auto [&_svg]:h-[15px] [&_svg]:w-[15px]" />

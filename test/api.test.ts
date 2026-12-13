@@ -111,3 +111,54 @@ test('Home Assistant : états → sessions, coupures courtes recousues, inactif 
   ], 200 * m);
   assert.deepEqual(segs, [{ start: 0, end: 2 * m, title: 'Menu' }, { start: 2 * m, end: 120 * m, title: 'Jeu A' }]);
 });
+
+test('Plex : historique importé une seule fois, regroupé par série, réparti par heure', async () => {
+  const http = await import('node:http');
+  // faux serveur Plex : deux épisodes vus par « moi » le 10/12 au soir, un film vu par un autre compte
+  const at = (iso: string) => Math.floor(Date.parse(iso) / 1000);
+  const history = [
+    { accountID: 1, historyKey: 'h1', ratingKey: '11', type: 'episode', grandparentTitle: 'Série Test', parentIndex: 1, index: 1, title: 'Début', viewedAt: at('2026-12-10T20:30:00Z'), deviceID: 5 },
+    { accountID: 1, historyKey: 'h2', ratingKey: '12', type: 'episode', grandparentTitle: 'Série Test', parentIndex: 1, index: 2, title: 'Suite', viewedAt: at('2026-12-10T21:15:00Z'), deviceID: 5 },
+    { accountID: 2, historyKey: 'h3', ratingKey: '13', type: 'movie', title: 'Film d’un autre', viewedAt: at('2026-12-10T22:00:00Z'), deviceID: 6 },
+  ];
+  const fake = http.createServer((rq, rs) => {
+    const u = new URL(rq.url!, 'http://x');
+    const send = (mc: object) => { rs.setHeader('content-type', 'application/json'); rs.end(JSON.stringify({ MediaContainer: mc })); };
+    if (rq.headers['x-plex-token'] !== 'jeton-plex') { rs.statusCode = 401; return rs.end(); }
+    if (u.pathname === '/accounts') return send({ Account: [{ id: 1, name: 'moi' }, { id: 2, name: 'autre' }] });
+    if (u.pathname === '/devices') return send({ Device: [{ id: 5, name: 'iPad', platform: 'iOS', clientIdentifier: 'ipad-1' }] });
+    if (u.pathname === '/status/sessions/history/all') {
+      const after = Number(u.searchParams.get('viewedAt>') ?? 0);
+      return send({ Metadata: history.filter((h) => String(h.accountID) === u.searchParams.get('accountID') && h.viewedAt > after) });
+    }
+    if (u.pathname.startsWith('/library/metadata/')) return send({ Metadata: u.pathname.split('/').pop()!.split(',').map((k) => ({ ratingKey: k, duration: 40 * 60_000 })) });
+    if (u.pathname === '/status/sessions') return send({ Metadata: [] });
+    rs.statusCode = 404; rs.end();
+  });
+  await new Promise<void>((r) => fake.listen(0, '127.0.0.1', () => r()));
+  const port = (fake.address() as { port: number }).port;
+  try {
+    assert.equal((await req('PUT', '/api/settings', { plex_url: `http://127.0.0.1:${port}`, plex_token: 'jeton-plex', plex_user: 'moi' })).status, 200);
+    let r = await req('POST', '/api/sync/plex-history', {});
+    assert.equal(r.status, 200);
+    assert.equal(r.body.imported, 2);
+    r = await req('POST', '/api/sync/plex-history', {});
+    assert.equal(r.body.imported, 0, 'rien de nouveau au second passage');
+
+    r = await req('GET', '/api/media/plex?from=2026-12-10&to=2026-12-11');
+    const m = r.body as unknown as { total: number; estimated: number; hours: number[]; weekdays: number[]; days: { date: string; ms: number }[]; titles: { title: string; items: number; sessions: number }[] };
+    assert.equal(m.total, 80 * 60_000);
+    assert.equal(m.estimated, 2);
+    assert.deepEqual(m.titles.map((t) => [t.title, t.items, t.sessions]), [['Série Test', 2, 2]]);
+    // 20:50–21:30 et 21:35–22:15, heure de Paris
+    assert.deepEqual([m.hours[20], m.hours[21], m.hours[22]].map((x) => x / 60_000), [10, 55, 15]);
+    assert.equal(m.weekdays[3], 80 * 60_000, 'un jeudi');
+    assert.deepEqual(m.days.map((d) => d.ms / 60_000), [80, 0]);
+    assert.equal((await req('GET', '/api/media/autre')).status, 404);
+
+    const s = (await req('GET', '/api/status')).body as unknown as { sources: { plex: { at: number | null; configured: boolean; error: string | null } } };
+    assert.ok(s.sources.plex.configured && s.sources.plex.at && !s.sources.plex.error);
+  } finally {
+    fake.close();
+  }
+});
