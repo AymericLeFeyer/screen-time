@@ -1,13 +1,56 @@
+<div align="center">
+
+<img src="web/public/icon.svg" alt="" width="72" />
+
 # Screen Time
 
-<div align="center">
+**Tous tes écrans, au même endroit.**<br/>
+iPhone, iPad, Mac, PlayStation et Plex : le temps passé, ce qui le prend, et l’heure à laquelle les écrans s’éteignent le soir.
+
+[![Image Docker](https://github.com/aymericlefeyer/screen-time/actions/workflows/release.yml/badge.svg?branch=main)](https://github.com/aymericlefeyer/screen-time/actions/workflows/release.yml)
+![Node ≥ 24](https://img.shields.io/badge/node-%E2%89%A5%2024-417e38?logo=nodedotjs&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-2b4593?logo=typescript&logoColor=white)
+![Auto-hébergé](https://img.shields.io/badge/auto--h%C3%A9berg%C3%A9-SQLite%20%2B%20Docker-2f7a4d?logo=docker&logoColor=white)
+![Vibe Design](https://img.shields.io/badge/design-Vibe%20Design-0ea5e9)
+
+<br/>
 
 <img src=".github/assets/controle.png" alt="Centre de contrôle : scan rétinien de la journée, temps par catégorie et par appareil, indices du jour" width="900" />
 
 </div>
 
-Le temps d'écran de tous mes appareils, au même endroit : iPhone, iPad et Mac (le temps d'écran d'Apple), PlayStation (via Home Assistant) et Plex.
-Chaque app se range dans une catégorie (travail, jeu, divertissement, réseaux sociaux…) pour voir la part de chacune, jour par jour, et l'heure à laquelle les écrans s'éteignent le soir.
+## Ce que ça fait
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### 👁️ Le centre de contrôle
+Un scan rétinien de la journée : le temps par catégorie et par appareil autour de l’œil, la nuit sans écran, « En bref » qui compare à tes habitudes, et trois indices (sobriété, coupure, focus) dont la carte explique le calcul.
+
+</td>
+<td width="50%" valign="top">
+
+### 🗂️ Chaque app à sa place
+Travail, jeu, divertissement, messages et réseaux, utilitaires : chaque app se range dans une catégorie, que tu peux corriger, pour voir la part de chacune jour par jour.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### 🌙 L’heure où tout s’éteint
+Dernier écran du soir, premier du matin : la coupure de la nuit et son évolution sur 30 jours.
+
+</td>
+<td valign="top">
+
+### 🎮 PS5 et Plex aussi
+Les sessions de jeu (via Home Assistant) et les visionnages Plex comptent avec le reste, avec leurs heures et leurs jours habituels.
+
+</td>
+</tr>
+</table>
 
 ## En images
 
