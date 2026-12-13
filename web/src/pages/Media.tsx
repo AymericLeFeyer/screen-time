@@ -53,7 +53,7 @@ function peakWindow(hours: number[]): string | null {
     const n = hours[h] + hours[(h + 1) % 24] + hours[(h + 2) % 24];
     if (n > best) { best = n; at = h; }
   }
-  return `${at}–${(at + 3) % 24} h`;
+  return `${at} h–${(at + 3) % 24 || 24} h`;
 }
 
 export function MediaPage({ kind, title, kicker, color, unit, empty }: {
@@ -92,7 +92,7 @@ export function MediaPage({ kind, title, kicker, color, unit, empty }: {
             <Bars bars={byGrain(data.days, grain)} color={color} />
           </Panel>
 
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 [&>*]:min-w-0">
             <Panel title="Heures habituelles" accent={color}>
               <Bars height="h-36" color={color}
                 bars={data.hours.map((ms, h) => ({ key: String(h), ms, label: h % 3 === 0 ? `${h} h` : '', tip: `${h} h – ${h + 1} h`, sub: `${pct(ms, data.total)} % du temps` }))} />
@@ -103,7 +103,7 @@ export function MediaPage({ kind, title, kicker, color, unit, empty }: {
             </Panel>
           </div>
 
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 [&>*]:min-w-0">
             <Panel title={`${unit.many[0].toUpperCase()}${unit.many.slice(1)}`} accent={color} right={<span className="text-[11px] text-muted">{data.titles.length}</span>}>
               <ul className="space-y-2.5">
                 {data.titles.slice(0, 25).map((t) => (
@@ -117,7 +117,7 @@ export function MediaPage({ kind, title, kicker, color, unit, empty }: {
                       <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-panel-2">
                         <div className="h-full rounded-full" style={{ width: `${(t.ms / maxTitle) * 100}%`, background: color }} />
                       </div>
-                      <span className="shrink-0 text-[11px] text-muted">
+                      <span className="min-w-0 max-w-[65%] truncate text-right text-[11px] text-muted">
                         {t.items > 0 ? `${t.items} épisode${t.items > 1 ? 's' : ''} · ` : ''}{t.sessions} session{t.sessions > 1 ? 's' : ''} · {dayLabel(new Date(t.last).toLocaleDateString('sv'), { day: 'numeric', month: 'short' })}
                       </span>
                     </div>

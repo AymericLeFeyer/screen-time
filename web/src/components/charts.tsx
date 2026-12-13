@@ -170,7 +170,7 @@ export function NightDots({ days }: { days: RangeDay[] }) {
 export interface Bar { key: string; ms: number; label: string; tip: string; sub?: string }
 
 const STEPS = [5, 10, 15, 30, 60, 120, 180, 300, 600, 1200, 3000, 6000].map((m) => m * 60_000);
-const tickLabel = (ms: number) => (ms < 3600_000 ? `${ms / 60_000} min` : `${ms / 3600_000} h`);
+const tickLabel = (ms: number) => (ms === 0 ? '0' : ms < 3600_000 ? `${ms / 60_000} min` : `${ms / 3600_000} h`);
 
 /** Barres d'une seule série (durées) : temps par jour / semaine / mois, par heure ou par jour de la semaine. */
 export function Bars({ bars, color, height = 'h-56' }: { bars: Bar[]; color: string; height?: string }) {
@@ -203,7 +203,7 @@ export function Bars({ bars, color, height = 'h-56' }: { bars: Bar[]; color: str
         </div>
       </div>
       <div className={cx('flex gap-[2px] pt-1', gutter)}>
-        {bars.map((b) => <span key={b.key} className="num flex-1 overflow-visible whitespace-nowrap text-center text-[10px] text-faint">{b.label}</span>)}
+        {bars.map((b) => <span key={b.key} className="num min-w-0 flex-1 overflow-visible whitespace-nowrap text-center text-[10px] text-faint">{b.label}</span>)}
       </div>
       {t.node}
     </div>

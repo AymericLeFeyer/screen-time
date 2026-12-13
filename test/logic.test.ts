@@ -99,3 +99,11 @@ test('noms lisibles devinés à partir de l’identifiant', () => {
   assert.equal(guessName('com.google.ios.youtube'), 'YouTube');
   assert.equal(guessName('com.example.SuperGame'), 'Super Game');
 });
+
+test('Plex : un épisode se range sous sa série, même sans titre d’épisode', async () => {
+  const { groupOf } = await import('../shared/media.ts');
+  assert.equal(groupOf('plex', 'Série S01E02 · Suite'), 'Série');
+  assert.equal(groupOf('plex', 'Lupin S04E04 ·'), 'Lupin');
+  assert.equal(groupOf('plex', 'Un film'), 'Un film');
+  assert.equal(groupOf('console', 'Jeu S01E01 · x'), 'Jeu S01E01 · x');
+});

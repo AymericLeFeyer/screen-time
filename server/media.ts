@@ -2,20 +2,12 @@
 import { all } from './db.ts';
 import { TZ } from './config.ts';
 import { clip, dayBounds } from '../shared/sessions.ts';
+import { groupOf, type MediaKind } from '../shared/media.ts';
 import { dateRange, localDate, localHour, weekday } from '../shared/time.ts';
 
-export type MediaKind = 'plex' | 'console';
+export type { MediaKind };
 
 interface Row { device: string; title: string | null; start: number; end: number; ext: string | null; name: string }
-
-/** Titre regroupé : la série pour un épisode (« Série S01E02 · Épisode » → « Série »), le titre sinon. */
-export function groupOf(kind: MediaKind, title: string): string {
-  if (kind === 'plex') {
-    const m = /^(.*?) S\d{2,}E\d{2,} · /.exec(title);
-    if (m) return m[1];
-  }
-  return title;
-}
 
 const rows = (kind: MediaKind, from: number, to: number): Row[] => kind === 'plex'
   ? all<Row>("SELECT s.device, s.title, s.start, s.end, s.ext, d.name FROM sessions s JOIN devices d ON d.id = s.device WHERE s.source='plex' AND d.hidden=0 AND s.end > ? AND s.start < ? ORDER BY s.start", from, to)
