@@ -69,7 +69,8 @@ export function EyeScan({ d, devices, date, tz, isToday, habits, pin, onPin, foc
   // géométrie : écran centré, œil dedans, iris = horloge
   const W = size.w, H = mobile ? Math.min(size.w * 0.95, 380) : size.h;
   const cxp = W / 2, cyp = H * (mobile ? 0.5 : 0.46);
-  const mw = mobile ? W * 0.94 : Math.max(240, Math.min(W - 2 * 150, H * 1.1));
+  // au moins 30 px d'air entre les étiquettes (148 px + marge) et l'écran
+  const mw = mobile ? W * 0.94 : Math.max(220, Math.min(W - 2 * 192, H * 0.9));
   const mh = mw * 0.74;
   const ew = mw * 0.9, eh = mh * 0.96;
   const R = Math.min(eh * 0.44, ew * 0.32);
@@ -233,7 +234,7 @@ export function EyeScan({ d, devices, date, tz, isToday, habits, pin, onPin, foc
         onMouseEnter={() => setHover(t.key)} onMouseLeave={() => setHover(null)} onFocus={() => setHover(t.key)} onBlur={() => setHover(null)}
         onClick={() => setPinned((k) => (k === t.key ? null : t.key))}
         className={cx('hud-tag rounded-md px-2.5 py-1.5 transition-opacity duration-300', active && active.key !== t.key && 'opacity-25',
-          mobile ? 'w-full text-left' : cx('absolute z-10 w-[136px]', t.side === 'left' ? 'left-3 text-left' : 'right-3 text-right'))}
+          mobile ? 'w-full text-left' : cx('absolute z-10 w-[148px]', t.side === 'left' ? 'left-3 text-left' : 'right-3 text-right'))}
         style={{ ...(mobile ? {} : { top: `${top}%` }), ['--c' as string]: t.color }} data-on={on}>
         <div className={cx('flex items-center gap-1.5', !mobile && t.side === 'right' && 'flex-row-reverse')}>
           <t.icon size={12} style={{ color: t.color }} className="shrink-0" />
