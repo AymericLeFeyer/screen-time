@@ -18,6 +18,7 @@ export function DayPage() {
   const tz = status?.tz ?? 'Europe/Paris';
   const from = day.selected ? dayStart(day.selected, tz) : 0;
   const to = day.selected ? dayStart(addDays(day.selected, 1), tz) : 0;
+  const others = ['communication', 'social', 'aucune'].reduce((n, k) => n + (d?.byCategory[k] ?? 0), 0);
   const sumCat = d ? Object.values(d.byCategory).reduce((a, b) => a + b, 0) : 0;
   // appareils Apple dont les données s'arrêtent avant la fin du jour affiché (mais actifs cette semaine)
   const late = devices.filter((x) => x.source === 'apple' && x.last && x.last < to && x.last > Date.now() - 7 * 864e5 && !x.hidden);
@@ -31,11 +32,14 @@ export function DayPage() {
         </Notice>
       )}
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-6">
         <Stat label="Temps d’écran" value={d ? dur(d.total) : '…'} color="var(--hud)" sub="tous écrans, sans double compte" />
         <Stat label="Travail" value={d ? `${pct(d.byCategory.travail ?? 0, sumCat)} %` : '…'} color="var(--c-work)" sub={d && dur(d.byCategory.travail ?? 0)} />
         <Stat label="Jeu" value={d ? `${pct(d.byCategory.jeu ?? 0, sumCat)} %` : '…'} color="var(--c-game)" sub={d && dur(d.byCategory.jeu ?? 0)} />
         <Stat label="Divertissement" value={d ? `${pct(d.byCategory.divertissement ?? 0, sumCat)} %` : '…'} color="var(--c-fun)" sub={d && dur(d.byCategory.divertissement ?? 0)} />
+        <Stat label="Utilitaires" value={d ? `${pct(d.byCategory.utilitaire ?? 0, sumCat)} %` : '…'} color="var(--c-util)" sub={d && dur(d.byCategory.utilitaire ?? 0)} />
+        <Stat label="Autres" value={d ? `${pct(others, sumCat)} %` : '…'} color="var(--c-none)"
+          sub={d && <span title="Communication, réseaux sociaux et apps non classées">{dur(others)} · messages, réseaux, non classé</span>} />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
