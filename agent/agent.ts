@@ -142,4 +142,8 @@ async function main() {
   log(`envoyé : ${added} nouvel(s) événement(s) sur ${events.length}`);
 }
 
-main().catch((e) => { log(`ERREUR ${(e as Error).message}`); process.exit(1); });
+main().catch((e) => {
+  const cause = (e as { cause?: { code?: string; message?: string } }).cause;
+  log(`ERREUR ${(e as Error).message}${cause ? ` (${cause.code || cause.message})` : ''}`);
+  process.exit(1);
+});
