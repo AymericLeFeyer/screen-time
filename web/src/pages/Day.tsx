@@ -10,7 +10,8 @@ import { addDays, dayStart } from '@shared/time';
 export const KIND_ICON: Record<string, typeof Monitor> = { iphone: Smartphone, ipad: Tablet, mac: Laptop, console: Gamepad2, tv: Tv, plex: Tv, autre: Monitor };
 
 /** Les 3 apps qui pèsent le plus dans une tuile. */
-function Top({ apps }: { apps?: { name: string; ms: number }[] }) {
+function Top({ apps: all }: { apps?: { name: string; ms: number }[] }) {
+  const apps = all?.filter((a) => a.ms >= 60_000);
   if (!apps?.length) return null;
   return (
     <ol className="mt-1.5 space-y-0.5 border-t border-line-soft pt-1.5 text-[11px]">
