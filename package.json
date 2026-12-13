@@ -11,7 +11,8 @@
     "build": "vite build --config web/vite.config.ts",
     "test": "node --disable-warning=ExperimentalWarning --test \"test/**/*.test.ts\"",
     "typecheck": "tsc -p . && tsc -p web && tsc -p test",
-    "agent": "node --disable-warning=ExperimentalWarning agent/agent.ts"
+    "agent": "node --disable-warning=ExperimentalWarning agent/agent.ts",
+    "screenshots": "npm run build && node --disable-warning=ExperimentalWarning scripts/screenshots.ts"
   },
   "engines": {
     "node": ">=24"
@@ -20,6 +21,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/react-query": "^5.108.4",
     "@types/node": "^26.6.11",

@@ -1,7 +1,34 @@
 # Screen Time
 
+<div align="center">
+
+<img src=".github/assets/controle.png" alt="Centre de contrôle : scan rétinien de la journée, temps par catégorie et par appareil, indices du jour" width="900" />
+
+</div>
+
 Le temps d'écran de tous mes appareils, au même endroit : iPhone, iPad et Mac (le temps d'écran d'Apple), PlayStation (via Home Assistant) et Plex.
 Chaque app se range dans une catégorie (travail, jeu, divertissement, réseaux sociaux…) pour voir la part de chacune, jour par jour, et l'heure à laquelle les écrans s'éteignent le soir.
+
+## En images
+
+<table>
+<tr>
+<td width="50%"><img src=".github/assets/journee.png" alt="Journée : temps d’écran, parts par catégorie avec les apps qui pèsent le plus, nuit et frise par appareil" /></td>
+<td width="50%"><img src=".github/assets/tendances.png" alt="Tendances sur 30 jours : temps par jour et par catégorie, répartition, heure d’extinction des écrans" /></td>
+</tr>
+<tr>
+<td><img src=".github/assets/plex.png" alt="Plex : temps de visionnage par jour, heures et jours habituels" /></td>
+<td><img src=".github/assets/ps5.png" alt="PS5 : temps de jeu par jour, heures habituelles et jeux joués" /></td>
+</tr>
+<tr>
+<td><img src=".github/assets/controle-clair.png" alt="Centre de contrôle en thème clair" /></td>
+<td><img src=".github/assets/apps.png" alt="Apps : chaque app rangée dans une catégorie, avec son temps sur 30 jours" /></td>
+</tr>
+</table>
+
+<p align="center"><img src=".github/assets/mobile-controle.png" alt="Centre de contrôle sur mobile" width="300" /></p>
+
+Thème sombre, clair ou celui du système ; sur téléphone, la navigation passe en bas de l’écran.
 
 ## Sources
 
@@ -35,6 +62,8 @@ npm test && npm run typecheck
 ```
 
 Node 24+ exécute le TypeScript directement. Données dans `data/` (SQLite). Les tests n'utilisent que des données synthétiques.
+
+Les captures de ce README se refont avec `npm run screenshots` : ~45 jours de données inventées (`server/seed.ts`) sur un serveur temporaire, sans appel à Home Assistant ni à Plex, photographiés par Playwright (Chromium ; `PW_CHANNEL=chrome` pour le navigateur de la machine).
 
 ## Déploiement
 
