@@ -3,9 +3,9 @@ import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Clapperboard, Gamepad2, MessagesSquare, MonitorSmartphone, MoonStar, type LucideIcon } from 'lucide-react';
 import { useDay as useDayData, useRange, useStatus } from '@/lib/api';
-import { DayBar, Empty, Notice, Panel, clock, dur, useDay, useMedia, cx } from 'vibe-design';
+import { DayBar, Empty, Indices, Notice, Panel, clock, dur, useDay, useMedia, cx } from 'vibe-design';
 import { EyeScan, GROUPS, eveningMin, habitTone, type Habits } from '@/components/EyeScan';
-import { Gauge, HudPop, STATUS, STATUS_WORD, Sparkline, StatusDot, useDismiss, type Tone } from '@/components/Hud';
+import { HudPop, STATUS, STATUS_WORD, Sparkline, StatusDot, useDismiss, type Tone } from '@/components/Hud';
 import { Timeline } from '@/components/charts';
 import { addDays, dayStart } from '@shared/time';
 
@@ -79,13 +79,17 @@ export function ControlPage() {
             <Brief d={d} isToday={isToday} habits={habits} prevNight={prevNight} active={pinned} onFocus={setFocus} onPick={pick} />
           </Panel>
           <Panel title="Indices du jour" accent="var(--hud)">
-            <div className="grid grid-cols-3 gap-2">
-              <Gauge label="Sobriété" value={sober} color="var(--hud)" sub={habits.total ? <span className="num">hab. {dur(habits.total)}</span> : undefined} />
-              <Gauge label="Coupure" value={cut === null ? null : (cut / (9 * 3600_000)) * 100} display={cut === null ? '—' : dur(cut)} color="var(--c-fun)"
-                sub={prevNight ? <span className="num">{clock(prevNight.off)} → {clock(prevNight.on)}</span> : 'nuit dernière'} />
-              <Gauge label="Focus" value={d && sumCat ? (work / sumCat) * 100 : null} color="var(--c-work)" sub={<span className="num">{dur(work)} de travail</span>} />
-            </div>
-            <p className="mt-3 text-[11px] text-faint">Sobriété : 50 = ta journée habituelle, 100 = aucun écran, 0 = le double. Coupure : la nuit sans écran qui vient de finir, sur 9 h. Focus : la part du travail.</p>
+            <Indices items={[
+              { key: 'sobriete', label: 'Sobriété', value: sober, color: 'var(--hud)', title: 'Indice de sobriété',
+                explain: <><p>Ton temps d'écran du jour comparé à ta journée habituelle (médiane des 30 jours précédents) : <b>50</b> = comme d'habitude, <b>100</b> = aucun écran, <b>0</b> = le double ou plus.</p>
+                  <p>Calcul : 100 − 50 × (aujourd'hui ÷ habitude). Aujourd'hui <b>{dur(total)}</b>{habits.total ? <>, habitude <b>{dur(habits.total)}</b></> : ', pas encore d’habitude connue'}.</p></> },
+              { key: 'coupure', label: 'Coupure', value: cut === null ? null : (cut / (9 * 3600_000)) * 100, display: cut === null ? '—' : dur(cut), color: 'var(--c-fun)', title: 'Coupure de la nuit',
+                explain: <><p>La nuit sans écran qui vient de finir : du dernier écran du soir au premier du matin. Le cadran est plein à 9 h.</p>
+                  <p>{prevNight ? <>Écrans coupés à <b>{clock(prevNight.off)}</b>, rallumés à <b>{clock(prevNight.on)}</b>, soit <b>{dur(cut)}</b>.</> : 'Pas encore de nuit complète mesurée.'}</p></> },
+              { key: 'focus', label: 'Focus', value: d && sumCat ? (work / sumCat) * 100 : null, color: 'var(--c-work)', title: 'Indice de focus',
+                explain: <><p>La part du travail dans le temps passé sur les apps classées (chaque catégorie compte son propre temps, même quand deux écrans sont allumés en même temps).</p>
+                  <p><b>{dur(work)}</b> de travail sur <b>{dur(sumCat)}</b> classés.</p></> },
+            ]} />
           </Panel>
         </div>
       </div>

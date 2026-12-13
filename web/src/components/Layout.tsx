@@ -10,7 +10,7 @@ export const NAV: NavItem[] = [
   { to: '/plex', label: 'Plex', icon: Clapperboard },
   { to: '/ps5', label: 'PS5', icon: Gamepad2 },
   { to: '/apps', label: 'Apps', icon: AppWindow, mobile: 'header' },
-  { to: '/reglages', label: 'Réglages', icon: Settings, mobile: 'header' },
+  { to: '/reglages', label: 'Réglages', icon: Settings, mobile: 'header', bottom: true },
 ];
 
 /** Attend le passage de l'agent du Mac (il vérifie chaque minute si un envoi est demandé), 3 min au plus. */
