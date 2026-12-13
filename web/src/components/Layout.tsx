@@ -81,7 +81,7 @@ export function Layout() {
             <RefreshButton className="ml-auto [&_svg]:h-[13px] [&_svg]:w-[13px]" />
           </div>
           {/* l'agent du Mac passe toutes les heures, Home Assistant toutes les 10 min, Plex chaque minute */}
-          <Source label="Mac" state={src?.mac} stale={2 * 3600_000} />
+          <Source label="Mac Agent" state={src?.mac} stale={2 * 3600_000} />
           <Source label="Home Assistant" state={src?.home_assistant} configured={src?.home_assistant.configured} stale={30 * 60_000} />
           <Source label="Plex" state={src?.plex} configured={src?.plex.configured} stale={10 * 60_000} />
           <div className="flex items-center gap-2 pt-1">
