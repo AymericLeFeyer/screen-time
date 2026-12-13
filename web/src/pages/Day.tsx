@@ -2,8 +2,8 @@
 import { Link } from 'react-router';
 import { Gamepad2, Laptop, Monitor, MoonStar, Smartphone, SunMedium, Tablet, Tv } from 'lucide-react';
 import { catOf, useDay as useDayData, useStatus, type Device } from '@/lib/api';
-import { clock, dur, pct } from '@/lib/format';
-import { DayBar, Empty, Notice, Panel, Stat, useDay } from '@/components/ui';
+import { clock, dur, pct } from 'vibe-design';
+import { DayBar, Empty, Notice, Panel, Stat, useDay } from 'vibe-design';
 import { CategoryBar, Timeline } from '@/components/charts';
 import { addDays, dayStart } from '@shared/time';
 
@@ -41,7 +41,7 @@ export function DayPage() {
 
   return (
     <div className="space-y-4">
-      <DayBar day={day} />
+      <DayBar day={day} kicker="Journée" />
       {status && !status.devices.length && (
         <Notice action={<Link to="/reglages" className="btn btn-primary">Configurer</Link>}>
           Aucune donnée pour l’instant : installe l’agent du Mac (et branche Home Assistant ou Plex) dans les réglages.

@@ -1,8 +1,8 @@
 // Tendances : temps d'écran par jour et par catégorie, parts moyennes, heure d'extinction.
 import { useNavigate } from 'react-router';
 import { CATS, useRange, useStatus } from '@/lib/api';
-import { clock, dur, pct } from '@/lib/format';
-import { Empty, PageHeader, Panel, PeriodPicker, Stat, rangeFor, usePeriod } from '@/components/ui';
+import { clock, dur, pct } from 'vibe-design';
+import { Empty, PageHeader, Panel, PeriodPicker, Stat, rangeFor, usePeriod } from 'vibe-design';
 import { CategoryBar, NightDots, StackedDays } from '@/components/charts';
 
 /** Moyenne d'heures d'horloge autour de minuit (23 h 30 et 0 h 30 → minuit). */

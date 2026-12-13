@@ -4,8 +4,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Check, Pencil, Search } from 'lucide-react';
 import { api, catOf, useApps, type App } from '@/lib/api';
-import { cx, dur } from '@/lib/format';
-import { Empty, PageHeader, Panel } from '@/components/ui';
+import { cx, dur } from 'vibe-design';
+import { Empty, PageHeader, Panel } from 'vibe-design';
 import { CATEGORIES, NONE_LABEL } from '@shared/apps';
 
 const OPTIONS = [...Object.entries(CATEGORIES).map(([key, v]) => ({ key, label: v.label })), { key: '', label: NONE_LABEL }];

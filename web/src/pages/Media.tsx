@@ -2,8 +2,7 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useMedia, useStatus, type Media } from '@/lib/api';
-import { clock, cx, dayLabel, dur, pct, shortDate } from '@/lib/format';
-import { Empty, Notice, PageHeader, Panel, PeriodPicker, Stat, rangeFor, usePeriod } from '@/components/ui';
+import { clock, cx, dayLabel, dur, Empty, Notice, PageHeader, Panel, pct, PeriodPicker, rangeFor, Segmented, shortDate, Stat, usePeriod } from 'vibe-design';
 import { Bars, type Bar } from '@/components/charts';
 import { addDays, weekday } from '@shared/time';
 
@@ -32,17 +31,6 @@ function byGrain(days: Media['days'], grain: Grain): Bar[] {
       sub: `${dur(g.ms / g.n)} / jour${g.n < (grain === 'mois' ? 28 : 7) ? ` · ${g.n} j sur la période` : ''}`,
     };
   });
-}
-
-function GrainPicker({ value, onChange }: { value: Grain; onChange: (g: Grain) => void }) {
-  return (
-    <div className="flex rounded-md border border-line p-0.5">
-      {GRAINS.map((g) => (
-        <button key={g.key} type="button" onClick={() => onChange(g.key)}
-          className={cx('rounded px-2 py-0.5 text-[11px] transition', value === g.key ? 'bg-hud/15 text-hud' : 'text-muted hover:text-text')}>{g.label}</button>
-      ))}
-    </div>
-  );
 }
 
 /** Le moment de la journée où l'on regarde le plus (fenêtre de 3 h la plus chargée). */
@@ -88,7 +76,7 @@ export function MediaPage({ kind, title, kicker, color, unit, empty }: {
             </Notice>
           )}
 
-          <Panel title={`Temps ${kind === 'plex' ? 'de visionnage' : 'de jeu'}`} accent={color} right={<GrainPicker value={grain} onChange={setGrain} />}>
+          <Panel title={`Temps ${kind === 'plex' ? 'de visionnage' : 'de jeu'}`} accent={color} right={<Segmented label="Regroupement" value={grain} onChange={setGrain} options={GRAINS.map((g) => ({ value: g.key, label: g.label }))} />}>
             <Bars bars={byGrain(data.days, grain)} color={color} />
           </Panel>
 

@@ -1,24 +1,6 @@
 // Graphiques : barre de répartition, frise de la journée, barres empilées par jour, heure d'extinction.
-import { useRef, useState, type ReactNode } from 'react';
 import { CATS, catOf, type DaySession, type Device, type RangeDay } from '@/lib/api';
-import { clock, cx, dayLabel, dur, pct, shortDate } from '@/lib/format';
-
-/** Infobulle positionnée au-dessus du point survolé, dans le repère du conteneur. */
-function useTip() {
-  const box = useRef<HTMLDivElement>(null);
-  const [tip, setTip] = useState<{ x: number; y: number; body: ReactNode } | null>(null);
-  const show = (e: React.PointerEvent, body: ReactNode) => {
-    const r = box.current?.getBoundingClientRect();
-    if (r) setTip({ x: e.clientX - r.left, y: e.clientY - r.top, body });
-  };
-  const node = tip && (
-    <div className="pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-[calc(100%+10px)] whitespace-nowrap rounded-md border border-line bg-overlay/95 px-2.5 py-1.5 text-xs shadow-lg backdrop-blur"
-      style={{ left: Math.max(60, Math.min(tip.x, (box.current?.clientWidth ?? 0) - 60)), top: tip.y }}>{tip.body}</div>
-  );
-  return { box, show, hide: () => setTip(null), node };
-}
-
-const Swatch = ({ color }: { color: string }) => <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: color }} />;
+import { clock, cx, dayLabel, dur, pct, shortDate, Swatch, useTip } from 'vibe-design';
 
 /** Répartition par catégorie : une barre segmentée, puis la légende avec durée et part. */
 export function CategoryBar({ byCategory }: { byCategory: Record<string, number> }) {

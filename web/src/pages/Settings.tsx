@@ -4,8 +4,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Copy, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { api, useSettings, useStatus, type Device, type HaEntity, type Settings } from '@/lib/api';
-import { ago, cx } from '@/lib/format';
-import { PageHeader, Panel, ThemePicker } from '@/components/ui';
+import { ago, cx } from 'vibe-design';
+import { PageHeader, Panel, ThemePicker } from 'vibe-design';
 import { CATEGORIES, NONE_LABEL } from '@shared/apps';
 
 const KINDS: [string, string][] = [['iphone', 'iPhone'], ['ipad', 'iPad'], ['mac', 'Mac'], ['console', 'Console'], ['tv', 'Télé'], ['plex', 'Plex'], ['autre', 'Autre']];
