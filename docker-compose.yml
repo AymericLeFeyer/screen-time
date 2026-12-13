@@ -1,0 +1,28 @@
+# Stack Dockhand : un seul service, un volume pour la base SQLite.
+# Pas d'authentification (sauf l'agent du Mac, par jeton) : l'accès est réservé au réseau local / VPN.
+# L'image est construite par la CI (.github/workflows/release.yml) et publiée sur GHCR.
+
+services:
+  screen-time:
+    image: ghcr.io/aymericlefeyer/screen-time:${TAG:-latest}
+    container_name: screen-time
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-Europe/Paris}
+      # Adresse publique, si l'app est servie sous un autre nom d'hôte (requêtes d'écriture autorisées depuis celle-ci).
+      PUBLIC_URL: ${PUBLIC_URL:-}
+      # Facultatif : tout se saisit dans Réglages. Définis ici, ces réglages l'emportent.
+      HA_URL: ${HA_URL:-}
+      HA_TOKEN: ${HA_TOKEN:-}
+      PLEX_URL: ${PLEX_URL:-}
+      PLEX_TOKEN: ${PLEX_TOKEN:-}
+      PLEX_USER: ${PLEX_USER:-}
+      AGENT_TOKEN: ${AGENT_TOKEN:-}
+    volumes:
+      - screen-time-data:/app/data
+    ports:
+      - '${WEB_PORT:-3000}:3000'
+
+volumes:
+  screen-time-data:
+    name: screen-time-data
