@@ -83,9 +83,9 @@ export function ControlPage() {
               { key: 'sobriete', label: 'Sobriété', value: sober, color: 'var(--hud)', title: 'Indice de sobriété',
                 explain: <><p>Ton temps d'écran du jour comparé à ta journée habituelle (médiane des 30 jours précédents) : <b>50</b> = comme d'habitude, <b>100</b> = aucun écran, <b>0</b> = le double ou plus.</p>
                   <p>Calcul : 100 − 50 × (aujourd'hui ÷ habitude). Aujourd'hui <b>{dur(total)}</b>{habits.total ? <>, habitude <b>{dur(habits.total)}</b></> : ', pas encore d’habitude connue'}.</p></> },
-              { key: 'coupure', label: 'Coupure', value: cut === null ? null : (cut / (9 * 3600_000)) * 100, display: cut === null ? '—' : dur(cut), color: 'var(--c-fun)', title: 'Coupure de la nuit',
-                explain: <><p>La nuit sans écran qui vient de finir : du dernier écran du soir au premier du matin. Le cadran est plein à 9 h.</p>
-                  <p>{prevNight ? <>Écrans coupés à <b>{clock(prevNight.off)}</b>, rallumés à <b>{clock(prevNight.on)}</b>, soit <b>{dur(cut)}</b>.</> : 'Pas encore de nuit complète mesurée.'}</p></> },
+              { key: 'coupure', label: 'Coupure', value: cut === null ? null : Math.min(100, Math.round((cut / (9 * 3600_000)) * 100)), color: 'var(--c-fun)', title: 'Indice de coupure',
+                explain: <><p>La nuit sans écran qui vient de finir, du dernier écran du soir au premier du matin, rapportée à 9 h : <b>100</b> = 9 h ou plus sans écran, <b>50</b> = 4 h 30.</p>
+                  <p>{prevNight ? <>Écrans coupés à <b>{clock(prevNight.off)}</b>, rallumés à <b>{clock(prevNight.on)}</b>, soit <b>{dur(cut)}</b> sur 9 h.</> : 'Pas encore de nuit complète mesurée.'}</p></> },
               { key: 'focus', label: 'Focus', value: d && sumCat ? (work / sumCat) * 100 : null, color: 'var(--c-work)', title: 'Indice de focus',
                 explain: <><p>La part du travail dans le temps passé sur les apps classées (chaque catégorie compte son propre temps, même quand deux écrans sont allumés en même temps).</p>
                   <p><b>{dur(work)}</b> de travail sur <b>{dur(sumCat)}</b> classés.</p></> },
