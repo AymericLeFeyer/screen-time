@@ -28,7 +28,7 @@ export interface Status {
   configured: { home_assistant: boolean; plex: boolean };
   sync: { mac: SyncLog | null; home_assistant: SyncLog | null; plex: SyncLog | null };
   sources: {
-    mac: SourceState;
+    mac: SourceState & { requested: number | null };
     home_assistant: SourceState & { configured: boolean };
     plex: SourceState & { configured: boolean };
   };

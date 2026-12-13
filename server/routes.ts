@@ -1,7 +1,7 @@
 // Routes de l'API.
 import { z } from 'zod';
 import { route, parse, bad, notFound } from './http.ts';
-import { all, get, run, setSetting } from './db.ts';
+import { all, get, getSetting, run, setSetting } from './db.ts';
 import { TZ } from './config.ts';
 import { SECRETS, SettingsSchema, envLocked, isMasked, publicSettings, rotateAgentToken, saveSettings, settings, DEVICE_KINDS, type Settings } from './settings.ts';
 import { appTotals, coverage, day, range } from './stats.ts';
@@ -37,7 +37,7 @@ route('GET', '/api/status', () => {
     configured: { home_assistant: !!(s.ha_url && s.ha_token), plex: !!(s.plex_url && s.plex_token) },
     sync: { mac: lastLog('mac'), home_assistant: lastLog('home_assistant'), plex: lastLog('plex') },
     sources: {
-      mac: lastOk('mac'),
+      mac: { ...lastOk('mac'), requested: getSetting<number>('mac_sync_requested') },
       home_assistant: { ...lastOk('home_assistant'), configured: !!(s.ha_url && s.ha_token) },
       plex: { at: plexLastPoll(), error: lastError('plex', plexLastPoll()), configured: !!(s.plex_url && s.plex_token) },
     },
@@ -125,6 +125,8 @@ route('POST', '/api/settings/agent-token', () => ({ agent_token: rotateAgentToke
 
 // ── Synchros et tests ───────────────────────────────────
 route('POST', '/api/sync/home-assistant', () => syncHa());
+/** Demande un envoi à l'agent du Mac : il la voit à son prochain passage (chaque minute). */
+route('POST', '/api/sync/mac', () => { const at = Date.now(); setSetting('mac_sync_requested', at); return { requested_at: at }; });
 route('POST', '/api/sync/plex', () => pollPlex());
 route('POST', '/api/sync/plex-history', () => importPlexHistory());
 route('GET', '/api/ha/entities', () => haCandidates());
@@ -137,4 +139,10 @@ route('POST', '/api/test/plex', ({ body }) => {
 
 // ── Agent du Mac (authentifié par jeton, voir index.ts) ──
 route('GET', '/api/agent/cursor', () => ({ devices: cursor() }));
+/** L'agent passe chaque minute : un envoi est-il demandé ? La demande est consommée. */
+route('GET', '/api/agent/poll', () => {
+  const asked = getSetting<number>('mac_sync_requested');
+  if (asked) setSetting('mac_sync_requested', null);
+  return { sync: !!asked };
+});
 route('POST', '/api/agent/events', ({ body }) => ingest(body));

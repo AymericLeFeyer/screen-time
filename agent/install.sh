@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Installe l'agent Screen Time sur ce Mac : lancé par launchd au démarrage de session puis toutes les heures.
+# Installe l'agent Screen Time sur ce Mac : lancé par launchd chaque minute ; il envoie toutes les heures,
+# ou tout de suite quand le bouton Rafraîchir de l'interface le demande.
 # Usage : bash agent/install.sh <adresse-de-screen-time> <jeton>
 #         bash agent/install.sh --uninstall
 set -euo pipefail
@@ -48,7 +49,7 @@ cat > "$PLIST" <<EOF
     <string>--disable-warning=ExperimentalWarning</string>
     <string>$REPO/agent/agent.ts</string>
   </array>
-  <key>StartInterval</key><integer>3600</integer>
+  <key>StartInterval</key><integer>60</integer>
   <key>RunAtLoad</key><true/>
   <key>ProcessType</key><string>Background</string>
   <key>StandardOutPath</key><string>$LOG</string>
@@ -62,15 +63,15 @@ launchctl bootstrap "gui/$(id -u)" "$PLIST"
 
 cat <<EOF
 
-Agent installé : envoi vers $URL toutes les heures.
+Agent installé : envoi vers $URL toutes les heures, ou sur demande (bouton Rafraîchir).
 
 Dernière étape : donne l'« Accès complet au disque » à ce programme
   $SUPPORT/bin/node
 (Réglages Système › Confidentialité et sécurité › Accès complet au disque › + ;
  dans la fenêtre de choix, Cmd+Maj+G puis colle le chemin ci-dessus.)
 
-Ensuite, pour lancer un envoi tout de suite :
-  launchctl kickstart -k gui/$(id -u)/$LABEL
+Ensuite, pour lancer un envoi tout de suite : le bouton Rafraîchir de l'interface, ou
+  "$SUPPORT/bin/node" --disable-warning=ExperimentalWarning "$REPO/agent/agent.ts" --now
 Journal : $LOG
 EOF
 open "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles" 2>/dev/null || true

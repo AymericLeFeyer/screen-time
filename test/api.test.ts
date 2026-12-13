@@ -162,3 +162,14 @@ test('Plex : historique importé une seule fois, regroupé par série, réparti 
     fake.close();
   }
 });
+
+test('rafraîchir : la demande d’envoi est vue une fois par l’agent, puis consommée', async () => {
+  assert.equal((await req('GET', '/api/agent/poll')).status, 401);
+  assert.equal(((await req('GET', '/api/agent/poll', undefined, agent)).body as unknown as { sync: boolean }).sync, false);
+  const r = await req('POST', '/api/sync/mac', {});
+  assert.equal(r.status, 200);
+  assert.ok((r.body as unknown as { requested_at: number }).requested_at > 0);
+  assert.ok(((await req('GET', '/api/status')).body as unknown as { sources: { mac: { requested: number | null } } }).sources.mac.requested);
+  assert.equal(((await req('GET', '/api/agent/poll', undefined, agent)).body as unknown as { sync: boolean }).sync, true);
+  assert.equal(((await req('GET', '/api/agent/poll', undefined, agent)).body as unknown as { sync: boolean }).sync, false);
+});

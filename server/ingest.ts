@@ -46,7 +46,8 @@ export function ingest(body: unknown) {
     }
     ensureApps([...bundles].map((key) => ({ key, name: b.names[key] })));
     applyNames(b.names);
-    if (b.events.length) logSync('mac', true, `${added} nouvel(s) événement(s) sur ${b.events.length} reçus`);
+    // journalisé même sans nouveauté : c'est la preuve du passage de l'agent (le bouton Rafraîchir l'attend)
+    logSync('mac', true, b.events.length ? `${added} nouvel(s) événement(s) sur ${b.events.length} reçus` : 'rien de nouveau');
     return { added, received: b.events.length };
   });
 }

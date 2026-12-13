@@ -1,8 +1,11 @@
 // Agent du Mac : lit le temps d'écran (flux Biome « App.InFocus » du Mac, et de l'iPhone / iPad
 // synchronisés par iCloud) et envoie les nouveaux événements à Screen Time.
-// Lancé chaque heure par launchd (voir agent/install.sh). Demande l'« Accès complet au disque ».
+// Lancé chaque minute par launchd (voir agent/install.sh) : il n'envoie que si son dernier envoi date d'une heure,
+// ou si un envoi est demandé depuis l'interface (bouton Rafraîchir) ; après un envoi, le suivant attend une heure.
+// Demande l'« Accès complet au disque ».
 //
-//   node agent/agent.ts            envoie les nouveautés
+//   node agent/agent.ts            envoie si c'est l'heure ou si c'est demandé
+//   node agent/agent.ts --now      envoie tout de suite
 //   node agent/agent.ts --dry-run  affiche ce qui serait envoyé, sans rien envoyer
 import fs from 'node:fs';
 import os from 'node:os';
@@ -18,6 +21,10 @@ const STREAM = path.join(BIOME, 'streams/restricted/App.InFocus');
 const MAC_STREAM = path.join(BIOME, 'streams/restricted/ScreenTime.AppUsage/local');
 const CONF_DIR = path.join(HOME, '.config/screen-time');
 const DRY = process.argv.includes('--dry-run');
+const NOW = process.argv.includes('--now');
+/** Dernier envoi (ms), pour n'envoyer d'office qu'une fois par heure. */
+const STATE = path.join(CONF_DIR, 'state.json');
+const EVERY_MS = 3600_000;
 /** On renvoie la dernière heure déjà connue : le serveur ignore les doublons. */
 const OVERLAP_MS = 3600_000;
 const CHUNK = 20_000;
@@ -92,13 +99,30 @@ async function call<T>(c: Conf, p: string, body?: unknown): Promise<T> {
   return j as T;
 }
 
+const lastRun = (): number => { try { return JSON.parse(fs.readFileSync(STATE, 'utf8')).last_run ?? 0; } catch { return 0; } };
+
+/** Faut-il envoyer maintenant ? D'office une fois par heure, sinon seulement si l'interface l'a demandé. */
+async function reason(c: Conf | null): Promise<string | null> {
+  if (DRY || NOW || !c) return 'à la main';
+  if (Date.now() - lastRun() >= EVERY_MS - 30_000) return 'envoi horaire';
+  try {
+    if ((await call<{ sync: boolean }>(c, '/api/agent/poll')).sync) return 'demandé depuis l’interface';
+  } catch { /* serveur injoignable : on attend l'heure suivante, sans bruit dans le journal */ }
+  return null;
+}
+
 async function main() {
+  const c = DRY ? null : conf();
+  const why = await reason(c);
+  if (!why) return;
+  // noté avant l'envoi : un échec n'est pas retenté chaque minute, seulement à l'heure suivante ou sur demande
+  if (!DRY) { fs.mkdirSync(CONF_DIR, { recursive: true }); fs.writeFileSync(STATE, JSON.stringify({ last_run: Date.now() })); }
+  if (why === 'demandé depuis l’interface') log('envoi demandé depuis l’interface');
   if (!fs.existsSync(STREAM)) throw new Error(`Flux introuvable : ${STREAM}`);
   try { fs.readdirSync(STREAM); } catch (e) {
     if ((e as NodeJS.ErrnoException).code === 'EPERM') throw new Error(`Accès refusé à ${STREAM} : donne l'« Accès complet au disque » à ${process.execPath}`);
     throw e;
   }
-  const c = DRY ? null : conf();
   const all = peers();
   const local = all.find((p) => p.local);
   if (!local) throw new Error('Mac introuvable dans le registre de synchro de Biome');

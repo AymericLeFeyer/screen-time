@@ -5,7 +5,7 @@ Chaque app se range dans une catégorie (travail, jeu, divertissement, réseaux 
 
 ## Sources
 
-- **Apple** : un agent sur le Mac (`agent/agent.ts`, lancé chaque heure par launchd) lit les flux « Biome » de macOS :
+- **Apple** : un agent sur le Mac (`agent/agent.ts`, lancé chaque minute par launchd : il envoie toutes les heures, ou tout de suite quand on clique sur Rafraîchir) lit les flux « Biome » de macOS :
   `ScreenTime.AppUsage` pour le Mac (le décompte officiel), `App.InFocus/remote/*` pour l'iPhone et l'iPad, que le Mac reçoit par iCloud
   quand « Partager entre les appareils » est activé dans Temps d'écran. Ces données arrivent avec quelques heures de retard.
   L'agent a besoin de l'« Accès complet au disque ».
