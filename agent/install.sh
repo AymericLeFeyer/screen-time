@@ -25,9 +25,13 @@ NODE_SRC="$(python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$N
 
 # Copie dédiée de Node : c'est elle qui reçoit l'« Accès complet au disque », et une mise à jour
 # de Node par Homebrew ne lui fait pas perdre cette autorisation.
-mkdir -p "$SUPPORT" "$CONF" "$(dirname "$PLIST")"
-cp -f "$NODE_SRC" "$SUPPORT/node"
-chmod 755 "$SUPPORT/node"
+# Node de Homebrew charge libnode depuis ../lib : on recopie la même disposition.
+mkdir -p "$SUPPORT/bin" "$SUPPORT/lib" "$CONF" "$(dirname "$PLIST")"
+rm -f "$SUPPORT/node" "$SUPPORT"/lib/libnode*.dylib
+cp -f "$NODE_SRC" "$SUPPORT/bin/node"
+chmod 755 "$SUPPORT/bin/node"
+for lib in "$(dirname "$NODE_SRC")"/../lib/libnode*.dylib; do [ -e "$lib" ] && cp -f "$lib" "$SUPPORT/lib/"; done
+"$SUPPORT/bin/node" --version >/dev/null || { echo "La copie de Node ne démarre pas." >&2; exit 1; }
 
 umask 077
 printf '{\n  "url": "%s",\n  "token": "%s"\n}\n' "$URL" "$TOKEN" > "$CONF/agent.json"
@@ -40,7 +44,7 @@ cat > "$PLIST" <<EOF
   <key>Label</key><string>$LABEL</string>
   <key>ProgramArguments</key>
   <array>
-    <string>$SUPPORT/node</string>
+    <string>$SUPPORT/bin/node</string>
     <string>--disable-warning=ExperimentalWarning</string>
     <string>$REPO/agent/agent.ts</string>
   </array>
@@ -61,7 +65,7 @@ cat <<EOF
 Agent installé : envoi vers $URL toutes les heures.
 
 Dernière étape : donne l'« Accès complet au disque » à ce programme
-  $SUPPORT/node
+  $SUPPORT/bin/node
 (Réglages Système › Confidentialité et sécurité › Accès complet au disque › + ;
  dans la fenêtre de choix, Cmd+Maj+G puis colle le chemin ci-dessus.)
 

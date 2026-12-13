@@ -22,7 +22,7 @@ Dans Réglages, la commande à lancer est prête à copier :
 bash agent/install.sh http://<serveur>:3250 <jeton>
 ```
 
-puis donner l'« Accès complet au disque » à `~/Library/Application Support/screen-time/node` (copie dédiée de Node).
+puis donner l'« Accès complet au disque » à `~/Library/Application Support/screen-time/bin/node` (copie dédiée de Node).
 Essai sans rien envoyer : `npm run agent -- --dry-run`. Désinstaller : `bash agent/install.sh --uninstall`.
 
 ## Développement
