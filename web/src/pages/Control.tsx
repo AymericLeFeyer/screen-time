@@ -18,17 +18,23 @@ export function ControlPage() {
   const day = useDay(status?.today, status?.first_date ?? undefined);
   const date = day.selected;
   const { data: d, isLoading } = useDayData(date);
-  const { data: range = [] } = useRange(date ? addDays(date, -30) : undefined, date);
+  // 8 semaines : le travail se compare au même jour de la semaine
+  const { data: range = [] } = useRange(date ? addDays(date, -56) : undefined, date);
   const devices = status?.devices ?? [];
   const tz = status?.tz ?? 'Europe/Paris';
   const isToday = day.isToday;
 
   // habitudes : médianes des 30 jours précédents (jours avec des écrans)
   const habits: Habits = useMemo(() => {
-    const past = range.filter((r) => r.date !== date && r.total > 0);
+    const before = range.filter((r) => r.date !== date && r.total > 0);
+    const past = before.filter((r) => date && r.date >= addDays(date, -30));
+    const wd = (x: string) => new Date(x + 'T12:00:00Z').getUTCDay();
+    const same = date ? before.filter((r) => wd(r.date) === wd(date)) : [];
+    const works = same.map((r) => r.byCategory.travail ?? 0);
     const groups: Record<string, number | null> = {};
     for (const g of GROUPS) groups[g.key] = median(past.map((r) => g.cats.reduce((n, c) => n + (r.byCategory[c] ?? 0), 0)));
-    return { total: median(past.map((r) => r.total)), groups, off: median(past.flatMap((r) => (r.night ? [eveningMin(r.night.off)] : []))) };
+    return { total: median(past.map((r) => r.total)), groups, off: median(past.flatMap((r) => (r.night ? [eveningMin(r.night.off)] : []))),
+      workSameDay: works.length ? works.reduce((a, b) => a + b, 0) / works.length : null, workDays: works.length };
   }, [range, date]);
 
   const prevNight = range.find((r) => date && r.date === addDays(date, -1))?.night ?? null;

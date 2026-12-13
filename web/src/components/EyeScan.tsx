@@ -26,6 +26,23 @@ export interface Habits {
   total: number | null;
   groups: Record<string, number | null>;
   off: number | null;
+  /** Travail : moyenne du même jour de la semaine sur les semaines précédentes (ms), et le nombre de jours comptés. */
+  workSameDay: number | null;
+  workDays: number;
+}
+
+/**
+ * Travail : travailler plus n'est pas un problème en soi. Alerte si beaucoup moins que la moyenne du même jour
+ * des semaines précédentes (journée terminée seulement), ou au moins 50 % de plus.
+ */
+export function workTone(v: number, usual: number | null | undefined, partial: boolean): Tone {
+  if (usual == null || usual < 15 * 60_000) return v > 0 ? 'ok' : 'none'; // jour habituellement chômé : pas de repère
+  const r = v / usual;
+  if (r >= 1.5) return 'warn';
+  if (partial) return 'ok';
+  if (r < 0.5) return 'bad';
+  if (r < 0.75) return 'warn';
+  return 'ok';
 }
 
 type Tag = {
@@ -44,6 +61,7 @@ export function habitTone(v: number, usual: number | null | undefined, partial: 
 /** Minutes après midi (0 h 30 → 750) : pour comparer des heures de coucher autour de minuit. */
 export const eveningMin = (ms: number) => { const d = new Date(ms); const m = d.getHours() * 60 + d.getMinutes(); return (m < 12 * 60 ? m + 1440 : m) - 720; };
 const fromEvening = (m: number) => { const t = (m + 720) % 1440; return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(Math.round(t % 60)).padStart(2, '0')}`; };
+const weekdayName = (date?: string) => (date ? new Date(date + 'T12:00:00Z').toLocaleDateString('fr-FR', { weekday: 'long', timeZone: 'UTC' }) : 'jour');
 const versus = (v: number, usual: number | null | undefined) => {
   if (!usual) return null;
   const d = v - usual;
@@ -112,18 +130,21 @@ export function EyeScan({ d, devices, date, tz, isToday, habits, pin, onPin, foc
       const match = (s: { category: string }) => g.cats.includes(s.category);
       const xs = sessions.filter(match);
       const perDev = Object.entries(xs.reduce<Record<string, number>>((m, s) => ({ ...m, [s.device]: (m[s.device] ?? 0) + s.end - s.start }), {})).sort((a, b) => b[1] - a[1]);
-      const vs = versus(ms, habits.groups[g.key]);
+      const work = g.key === 'travail';
+      const usual = work ? habits.workSameDay : habits.groups[g.key];
+      const vs = versus(ms, usual);
       return {
         key: g.key, side: 'left', label: g.label, short: g.key === 'divertissement' ? 'Divert.' : undefined, icon: g.icon, color: g.color,
-        tone: d ? habitTone(ms, habits.groups[g.key], partial) : 'none',
+        tone: !d ? 'none' : work ? workTone(ms, usual, partial) : habitTone(ms, usual, partial),
         value: d ? dur(ms) : '—', sub: d && sumCat ? `${pct(ms, sumCat)} % du temps` : undefined, match,
         body: <>
           <div className="grid grid-cols-3 gap-2">
             <HudStat label="Durée" value={dur(ms)} color={g.color} />
             <HudStat label="Part" value={`${sumCat ? pct(ms, sumCat) : 0} %`} />
-            <HudStat label="Habitude" value={habits.groups[g.key] != null ? dur(habits.groups[g.key]!) : '—'} />
+            <HudStat label={work ? 'Même jour' : 'Habitude'} value={usual != null ? dur(usual) : '—'} />
           </div>
-          {vs && <p className="mt-2 text-[12px] text-muted">{partial ? 'Jusqu’ici : ' : ''}{vs}.</p>}
+          {vs && <p className="mt-2 text-[12px] text-muted">{partial ? 'Jusqu’ici : ' : ''}{work ? vs.replace('que d’habitude', `que la moyenne du ${weekdayName(date)}`) : vs}.</p>}
+          {work && <p className="mt-1 text-[11px] text-faint">Repère : moyenne des {habits.workDays} derniers {weekdayName(date)}s. Alerte si beaucoup moins, ou 50 % de plus et au-delà.</p>}
           {g.key === 'autres' && <p className="mt-1 text-[11px] text-faint">Communication, réseaux sociaux et apps non classées.</p>}
           <Apps list={byName(xs)} />
           {perDev.length > 0 && <p className="mt-2 text-[11px] text-faint">{perDev.slice(0, 4).map(([id, v]) => `${devName(id)} ${dur(v)}`).join(' · ')}</p>}
